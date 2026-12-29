@@ -1,0 +1,27 @@
+name: api-contract-inspector
+services:
+  server:
+    build:
+      context: .
+      dockerfile: .docker/server/server.Dockerfile
+    network_mode: none
+    environment:
+      APP_DEBUG: "false"
+      SESSION_DRIVER: file
+      CACHE_STORE: array
+      LOG_CHANNEL: stderr
+      APP_KEY: "${APP_KEY:?Generate a local Laravel key first}"
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+  browser:
+    build:
+      context: .
+      dockerfile: .docker/browser/browser.Dockerfile
+    network_mode: service:server
+    depends_on:
+      server:
+        condition: service_healthy
+    profiles: [verification]
