@@ -35,7 +35,7 @@ final class Schema
         if ($unsupportedBefore || $unsupportedAfter) {
             return;
         }
-        if (json_encode($before) === json_encode($after) && !is_object($before)) {
+        if ($before === $after) {
             return;
         }
         if (is_bool($before) || is_bool($after)) {
@@ -149,15 +149,8 @@ final class Schema
         bool|stdClass $before, bool|stdClass $after, ?string $left, ?string $right,
         ?string $property, ?array $parents,
     ): void {
-        if ((is_object($before) && !(array) $before && $after === true)
-            || (is_object($after) && !(array) $after && $before === true)) {
+        if ($this->unrestricted($before) && $this->unrestricted($after)) {
             return;
-        }
-        if (is_object($before) && !(array) $before) {
-            $before = true;
-        }
-        if (is_object($after) && !(array) $after) {
-            $after = true;
         }
         $narrowed = $before === true || $after === false;
         $severity = $this->severity($narrowed, !$narrowed);
@@ -183,6 +176,12 @@ final class Schema
             $impact = $property.' — '.$impact;
         }
         $this->change($severity, $rule, $left, $right, $before, $after, $impact, $example);
+    }
+
+    private function unrestricted(bool|stdClass $schema): bool
+    {
+        return $schema === true || (is_object($schema)
+            && !array_diff(array_keys((array) $schema), self::ANNOTATIONS));
     }
 
     private function witness(string $property, string $type, array $parents): ?object

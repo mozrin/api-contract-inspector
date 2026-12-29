@@ -16,7 +16,7 @@ CI needs a reproducible result without a browser or Laravel installation. The fr
 
 ## Why uncertain comparisons remain visible
 
-Version 0.1.0 limits its claims to documented rules. A composition keyword, dialect mismatch or recursive reference can change the meaning of a schema. An inconclusive result keeps the reviewer informed. A separate proven break still blocks the release.
+Version 0.1.1 limits its claims to documented rules. A composition keyword, dialect mismatch or recursive reference can change the meaning of a schema. An inconclusive result keeps the reviewer informed. A separate proven break still blocks the release.
 
 ## Why the application is isolated
 

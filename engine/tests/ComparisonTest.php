@@ -30,6 +30,65 @@ it('proves the open object narrowing with a verified string witness', function (
         ->and($report->findings()[0]['candidate']['pointer'])->toBe('/paths/~1orders/post/requestBody/content/application~1json/schema/properties/priority');
 });
 
+it('compares the effective property constraint in both directions', function (
+    ?bool $additionalProperties,
+    object $property,
+    int $requestExit,
+    int $responseExit,
+) {
+    $baseline = contract();
+    $candidate = contract();
+    foreach ([$baseline, $candidate] as $document) {
+        $schema = schemaOf($document);
+        if ($additionalProperties === null) {
+            unset($schema->additionalProperties);
+        } else {
+            $schema->additionalProperties = $additionalProperties;
+        }
+    }
+    schemaOf($candidate)->properties = (object) ['priority' => $property];
+
+    $request = compareContracts($baseline, $candidate);
+    expect($request->exitCode())->toBe($requestExit)
+        ->and(compareContracts($candidate, $baseline)->exitCode())->toBe($responseExit);
+
+    foreach ([$baseline, $candidate] as $document) {
+        $operation = $document->paths->{'/orders'}->post;
+        $operation->responses->{'201'}->content = $operation->requestBody->content;
+        unset($operation->requestBody);
+    }
+    $response = compareContracts($baseline, $candidate);
+    expect($response->exitCode())->toBe($responseExit)
+        ->and(compareContracts($candidate, $baseline)->exitCode())->toBe($requestExit);
+
+    if ($requestExit === 0 && $responseExit === 0) {
+        expect($request->findings())->toBeEmpty()->and($response->findings())->toBeEmpty();
+    }
+})->with([
+    'implicit open, empty' => [null, new stdClass(), 0, 0],
+    'explicit open, empty' => [true, new stdClass(), 0, 0],
+    'implicit open, description' => [null, (object) ['description' => 'Optional priority'], 0, 0],
+    'explicit open, annotations' => [true, (object) [
+        'title' => 'Priority', 'description' => 'Optional priority', 'default' => 1,
+        'example' => 'high', 'examples' => [1, 2], '$comment' => 'Client hint',
+    ], 0, 0],
+    'closed, empty' => [false, new stdClass(), 0, 1],
+    'closed, description' => [false, (object) ['description' => 'Optional priority'], 0, 1],
+    'open, integer with description' => [true, (object) ['type' => 'integer', 'description' => 'Priority'], 1, 0],
+    'closed, integer' => [false, (object) ['type' => 'integer'], 0, 1],
+    'unsupported keyword with description' => [true, (object) ['minimum' => 1, 'description' => 'Priority'], 2, 2],
+]);
+
+it('still reports a newly required annotation-only property', function () {
+    $candidate = contract();
+    schemaOf($candidate)->properties = (object) ['priority' => (object) ['description' => 'Priority']];
+    schemaOf($candidate)->required = ['priority'];
+
+    $report = compareContracts(contract(), $candidate);
+    expect($report->exitCode())->toBe(1)
+        ->and(array_column($report->findings(), 'rule'))->toBe(['request.required']);
+});
+
 it('distinguishes widening a closed baseline from narrowing an open baseline', function () {
     $a = contract();
     $b = contract('candidate');
