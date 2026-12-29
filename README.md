@@ -4,7 +4,7 @@
 
 Compare two OpenAPI 3.1 contracts, identify affected clients, and reproduce a breaking request. The CLI and Laravel workspace use the same PHP engine.
 
-**0.1.0** includes a runnable example where an optional integer field breaks an existing client. The same `POST /orders` request returns 201 against the baseline and 400 against the candidate.
+**0.1.1** includes a runnable example where an optional integer field breaks an existing client. The same `POST /orders` request returns 201 against the baseline and 400 against the candidate.
 
 ## Start here
 

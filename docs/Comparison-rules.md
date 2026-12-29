@@ -2,7 +2,7 @@
 
 ## Supported subset
 
-Version 0.1.0 compares documents within OpenAPI 3.1. It accepts JSON and YAML, validates the document envelope and supported operation and schema shapes, and resolves internal JSON Pointers. It is a compatibility checker with partial structural validation. Use a full OpenAPI validator for specification conformance.
+Version 0.1.1 compares documents within OpenAPI 3.1. It accepts JSON and YAML, validates the document envelope and supported operation and schema shapes, and resolves internal JSON Pointers. It is a compatibility checker with partial structural validation. Use a full OpenAPI validator for specification conformance.
 
 OpenAPI 3.0, cross-version comparisons and unfamiliar document dialects return inconclusive. The supported schema dialects are the OpenAPI 3.1 base dialect and JSON Schema 2020-12, within the subset below.
 
@@ -15,6 +15,8 @@ OpenAPI 3.0, cross-version comparisons and unfamiliar document dialects return i
 | Metadata | Operation summary, description, identifier and deprecation changes are informational. |
 
 Properties have an effective schema even when absent from the properties map. An open object accepts arbitrary values by default. A closed object prohibits undeclared keys. Adding optional integer priority narrows the open baseline and widens the closed one.
+
+An empty property schema or one containing only annotations such as a description accepts every value. On an open object, adding it changes neither the accepted requests nor the possible responses. On a closed object, adding the same property expands the allowed set. Existing requests remain valid, but clients may receive a new response field. Requiredness is checked separately.
 
 ## Limits and unsupported cases
 

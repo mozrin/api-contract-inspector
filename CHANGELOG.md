@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Fixed a false breaking verdict when an open object gains a property with only annotations. Empty schemas and annotation-only schemas now accept the same values as an unrestricted property.
+- Added CLI and engine regression tests for request and response direction, closed objects, required fields and unsupported constraints.
+
 ## 0.1.0
 
 First feature release for the standalone package, CLI and Laravel workspace. The repository and package share this version.
