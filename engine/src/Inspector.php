@@ -65,6 +65,9 @@ final class Inspector
             if (!str_starts_with((string) $path, '/') || !$item instanceof stdClass) {
                 throw new InvalidDocument(Pointer::child('/paths', $path), 'Expected a path starting with / and an object.');
             }
+            if (property_exists($item, '$ref')) {
+                continue;
+            }
             foreach (self::METHODS as $method) {
                 if (!property_exists($item, $method)) {
                     continue;

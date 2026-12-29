@@ -142,6 +142,23 @@ it('rejects invalid inputs and unsafe references', function (string $input) {
     'unresolved' => ['{"openapi":"3.1.0","info":{"title":"Test","version":"1"},"paths":{},"components":{"schemas":{"test":{"$ref":"#/missing"}}}}'],
 ]);
 
+it('rejects malformed schema shapes even on a newly added operation', function () {
+    $a = contract();
+    $b = contract();
+    $a->paths = new stdClass();
+    schemaOf($b)->properties = (object) ['priority' => (object) ['type' => 'invalid']];
+    expect(fn () => compareContracts($a, $b))->toThrow(InvalidDocument::class);
+});
+
+it('does not export a nested property as an entire request body', function () {
+    $a = contract();
+    $b = contract();
+    schemaOf($a)->properties = (object) ['nested' => (object) ['type' => 'object']];
+    schemaOf($b)->properties = (object) ['nested' => schemaOf(contract('candidate'))];
+    $report = compareContracts($a, $b);
+    expect($report->exitCode())->toBe(1)->and($report->findings()[0]['example'])->toBeNull();
+});
+
 it('bounds reference expansion', function () {
     $doc = contract();
     $doc->components = (object) ['schemas' => (object) ['X' => (object) ['type' => 'string']]];

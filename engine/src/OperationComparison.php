@@ -95,7 +95,7 @@ final class OperationComparison
                 }
             }
             if (isset($old->schema, $new->schema)) {
-                $this->schema($a, $b, $old, $new, true);
+                $this->schema($a, $b, $old, $new, true, false);
             }
         }
     }
@@ -163,17 +163,17 @@ final class OperationComparison
             if (($x->encoding ?? null) != ($y->encoding ?? null)) {
                 $this->add('inconclusive', 'request.encoding', $left, $right, null, null, 'The media encoding changed.');
             }
-            $this->schema($a, $b, $x, $y, $request);
+            $this->schema($a, $b, $x, $y, $request, $type === 'application/json');
         }
     }
 
-    private function schema(Operation $a, Operation $b, stdClass $x, stdClass $y, bool $request): void
+    private function schema(Operation $a, Operation $b, stdClass $x, stdClass $y, bool $request, bool $jsonBody): void
     {
         $old = $x->schema ?? true;
         $new = $y->schema ?? true;
         $left = is_object($old) ? $a->document->location($old) : $a->document->location($x).(isset($x->schema) ? '/schema' : '');
         $right = is_object($new) ? $b->document->location($new) : $b->document->location($y).(isset($y->schema) ? '/schema' : '');
-        (new Schema($this->report, $this->name, $request, $a->document, $b->document))->compare($old, $new, $left, $right);
+        (new Schema($this->report, $this->name, $request, $a->document, $b->document))->compare($old, $new, $left, $right, root: $jsonBody);
     }
 
     private function add(string $severity, string $rule, ?string $left, ?string $right, mixed $before, mixed $after, string $impact): void

@@ -30,6 +30,9 @@ final class Operation
             throw new InvalidDocument($this->pointer.'/requestBody', 'Expected a request body with a content object.');
         }
         $this->body = $body;
+        if ($body) {
+            $this->validateContent($body);
+        }
         if (!is_object($operation->responses ?? null) || !(array) $operation->responses) {
             throw new InvalidDocument($this->pointer.'/responses', 'Expected a nonempty responses object.');
         }
@@ -42,9 +45,29 @@ final class Operation
                 || !preg_match('/^(?:[1-5][0-9]{2}|[1-5]XX|default)$/D', (string) $status)) {
                 throw new InvalidDocument(Pointer::child($this->pointer.'/responses', $status), 'Expected a status and response description.');
             }
+            $this->validateContent($response);
             $responses[$status] = $response;
         }
         $this->responses = $responses;
+    }
+
+    private function validateContent(stdClass $owner): void
+    {
+        if (!isset($owner->content)) {
+            return;
+        }
+        $path = $this->document->location($owner).'/content';
+        if (!is_object($owner->content)) {
+            throw new InvalidDocument($path, 'Expected a media type map.');
+        }
+        foreach ($owner->content as $type => $media) {
+            if (!$media instanceof stdClass) {
+                throw new InvalidDocument(Pointer::child($path, $type), 'Expected a media type object.');
+            }
+            if (property_exists($media, 'schema')) {
+                Schema::validate($media->schema, $this->document->location($media).'/schema');
+            }
+        }
     }
 
     private function parameters(stdClass $path): array
@@ -63,6 +86,9 @@ final class Operation
                     || ($parameter->in === 'path' && !($parameter->required ?? false))
                     || (!isset($parameter->schema) && !isset($parameter->content))) {
                     throw new InvalidDocument($this->document->location($owner).'/parameters', 'Invalid parameter declaration.');
+                }
+                if (property_exists($parameter, 'schema')) {
+                    Schema::validate($parameter->schema, $this->document->location($parameter).'/schema');
                 }
                 $name = $parameter->in === 'header' ? strtolower($parameter->name) : $parameter->name;
                 $key = $parameter->in.' '.$name;

@@ -28,6 +28,7 @@ final class Schema
         ?string $right,
         ?string $property = null,
         ?array $parents = null,
+        bool $root = true,
     ): void {
         $unsupportedBefore = $this->unsupported($before, $left, true);
         $unsupportedAfter = $this->unsupported($after, $right, false);
@@ -60,11 +61,11 @@ final class Schema
             return;
         }
         if ($typeA === 'object') {
-            $this->compareObject($before, $after, $left, $right);
+            $this->compareObject($before, $after, $left, $right, $root);
         } elseif ($typeA === 'array') {
             $this->compare($before->items ?? true, $after->items ?? true,
                 is_object($before->items ?? null) ? $this->baseline->location($before->items) : (isset($before->items) ? Pointer::child($left, 'items') : $left),
-                is_object($after->items ?? null) ? $this->candidate->location($after->items) : (isset($after->items) ? Pointer::child($right, 'items') : $right));
+                is_object($after->items ?? null) ? $this->candidate->location($after->items) : (isset($after->items) ? Pointer::child($right, 'items') : $right), root: false);
         }
         if (($before->description ?? null) !== ($after->description ?? null)) {
             $this->change('informational', 'description', $left, $right,
@@ -72,20 +73,25 @@ final class Schema
         }
     }
 
-    private function unsupported(bool|stdClass $schema, ?string $path, bool $baseline): bool
+    public static function validate(mixed $schema, string $path): void
     {
         if (is_bool($schema)) {
-            return false;
+            return;
         }
-        $unknown = array_diff(array_keys((array) $schema), self::SUPPORTED, self::ANNOTATIONS);
-        $type = $schema->type ?? null;
-        if (property_exists($schema, 'type') && !is_array($type) && !in_array($type, self::TYPES, true)) {
-            throw new InvalidDocument(Pointer::child($path, 'type'), 'Invalid schema type.');
+        if (!$schema instanceof stdClass) {
+            throw new InvalidDocument($path, 'Expected a schema object or boolean.');
         }
-        if (is_array($type) || (isset($schema->additionalProperties) && !is_bool($schema->additionalProperties))
-            || ($type !== 'object' && (isset($schema->properties) || isset($schema->required) || isset($schema->additionalProperties)))
-            || ($type !== 'array' && isset($schema->items))) {
-            $unknown[] = 'schema';
+        foreach (self::SUPPORTED as $key) {
+            if (property_exists($schema, $key) && $schema->{$key} === null) {
+                throw new InvalidDocument(Pointer::child($path, $key), 'Unexpected null schema constraint.');
+            }
+        }
+        if (isset($schema->type)) {
+            $types = (array) $schema->type;
+            if (!$types || is_object($schema->type) || array_filter($types, fn ($type) => !is_string($type))
+                || array_diff($types, self::TYPES) || count(array_unique($types)) !== count($types)) {
+                throw new InvalidDocument(Pointer::child($path, 'type'), 'Invalid schema type.');
+            }
         }
         if (isset($schema->properties) && !is_object($schema->properties)
             || isset($schema->required) && (!is_array($schema->required) || array_filter($schema->required, fn ($key) => !is_string($key)))
@@ -96,12 +102,26 @@ final class Schema
             throw new InvalidDocument(Pointer::child($path, 'required'), 'Duplicate required property.');
         }
         foreach ($schema->properties ?? [] as $name => $property) {
-            if (!is_bool($property) && !is_object($property)) {
-                throw new InvalidDocument(Pointer::child(Pointer::child($path, 'properties'), $name), 'Expected a property schema.');
+            self::validate($property, Pointer::child(Pointer::child($path, 'properties'), $name));
+        }
+        foreach (['items', 'additionalProperties'] as $field) {
+            if (isset($schema->{$field})) {
+                self::validate($schema->{$field}, Pointer::child($path, $field));
             }
         }
-        if (isset($schema->items) && !is_bool($schema->items) && !is_object($schema->items)) {
-            throw new InvalidDocument(Pointer::child($path, 'items'), 'Expected an item schema.');
+    }
+
+    private function unsupported(bool|stdClass $schema, ?string $path, bool $baseline): bool
+    {
+        if (is_bool($schema)) {
+            return false;
+        }
+        $unknown = array_diff(array_keys((array) $schema), self::SUPPORTED, self::ANNOTATIONS);
+        $type = $schema->type ?? null;
+        if (is_array($type) || (isset($schema->additionalProperties) && !is_bool($schema->additionalProperties))
+            || ($type !== 'object' && (isset($schema->properties) || isset($schema->required) || isset($schema->additionalProperties)))
+            || ($type !== 'array' && isset($schema->items))) {
+            $unknown[] = 'schema';
         }
         if (isset($schema->enum) && ($type === 'object' || $type === 'array'
             || array_filter($schema->enum, fn ($item) => is_object($item) || is_array($item)))) {
@@ -132,6 +152,12 @@ final class Schema
         if ((is_object($before) && !(array) $before && $after === true)
             || (is_object($after) && !(array) $after && $before === true)) {
             return;
+        }
+        if (is_object($before) && !(array) $before) {
+            $before = true;
+        }
+        if (is_object($after) && !(array) $after) {
+            $after = true;
         }
         $narrowed = $before === true || $after === false;
         $severity = $this->severity($narrowed, !$narrowed);
@@ -184,7 +210,7 @@ final class Schema
         return true;
     }
 
-    private function compareObject(stdClass $before, stdClass $after, string $left, string $right): void
+    private function compareObject(stdClass $before, stdClass $after, string $left, string $right, bool $root): void
     {
         $a = (array) ($before->properties ?? []);
         $b = (array) ($after->properties ?? []);
@@ -216,7 +242,7 @@ final class Schema
             if (is_object($new)) {
                 $newPath = $this->candidate->location($new);
             }
-            $this->compare($old, $new, $oldPath, $newPath, (string) $key, [$before, $after]);
+            $this->compare($old, $new, $oldPath, $newPath, $key, $root ? [$before, $after] : null, false);
         }
         $openA = $before->additionalProperties ?? true;
         $openB = $after->additionalProperties ?? true;

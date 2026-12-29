@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "10a2607cf3e9f40ab51379260eb8ff5b",
+    "content-hash": "77c1f4e65143379c80e2ea3c55c46a60",
     "packages": [
         {
             "name": "opis/json-schema",

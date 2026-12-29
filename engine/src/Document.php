@@ -44,6 +44,9 @@ final class Document
             throw new InvalidDocument('/paths', 'Expected an object of paths.');
         }
         $this->root = $this->expand($raw, $raw, '', [], 0);
+        if (isset($this->root->components) && !is_object($this->root->components)) {
+            throw new InvalidDocument('/components', 'Expected an object of components.');
+        }
     }
 
     public function location(stdClass $object): string
@@ -96,13 +99,16 @@ final class Document
         if (is_object($value) && property_exists($value, '$ref')) {
             $ref = $value->{'$ref'};
             $source = Pointer::child($path, '$ref');
-            if (!is_string($ref) || !str_starts_with($ref, '#/')) {
+            if (!is_string($ref) || !str_starts_with($ref, '#/') || preg_match('/%(?![0-9A-Fa-f]{2})/', $ref)) {
                 throw new InvalidDocument($source, 'Only internal JSON Pointer references are accepted.');
             }
             if (++$this->references > self::MAX_REFERENCES || count($chain) >= self::MAX_CHAIN) {
                 throw new InvalidDocument($source, 'Reference traversal limit exceeded.');
             }
             $targetPath = rawurldecode(substr($ref, 1));
+            if (preg_match('//u', $targetPath) !== 1) {
+                throw new InvalidDocument($source, 'Invalid UTF-8 in the reference.');
+            }
             if (in_array($targetPath, $chain, true) || count((array) $value) > 1) {
                 $this->uncertainties[$source] = 'Recursive references and reference siblings require manual review.';
                 $this->locations[$value] = $path;
