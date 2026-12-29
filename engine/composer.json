@@ -26,6 +26,7 @@
         "sort-packages": true
     },
     "scripts": {
-        "test": "pest"
+        "test": "pest",
+        "demo": "@php tests/demo.php"
     }
 }
