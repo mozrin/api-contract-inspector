@@ -8,6 +8,8 @@ Compare two OpenAPI 3.1 contracts, identify affected clients, and reproduce a br
 
 ## Start here
 
+[Browse the project wiki](https://github.com/mozrin/api-contract-inspector/wiki) for the complete guide and the verified `priority` example.
+
 - [Quickstart](docs/Quickstart.md) runs the demonstration and browser checks from a clean checkout.
 - [How to](docs/How-to.md) covers CI, the workspace, and running a downloaded test.
 - [Comparison rules](docs/Comparison-rules.md) explains the supported subset, limits, and exit codes.
