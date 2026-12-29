@@ -1,0 +1,41 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Inspector\Document;
+use Inspector\Inspector;
+use Inspector\InvalidDocument;
+
+require $_composer_autoload_path ?? __DIR__.'/../vendor/autoload.php';
+
+if ($argc !== 3) {
+    fwrite(STDERR, "Usage: inspect BASELINE CANDIDATE\n");
+    exit(3);
+}
+
+try {
+    $inputs = [];
+    foreach (['baseline', 'candidate'] as $index => $side) {
+        $file = $argv[$index + 1];
+        if (!is_file($file) || !is_readable($file)) {
+            throw new InvalidDocument('', 'Expected a readable local file.');
+        }
+        $input = file_get_contents($file, false, null, 0, Document::MAX_BYTES + 1);
+        if ($input === false) {
+            throw new InvalidDocument('', 'Cannot read the document.');
+        }
+        $inputs[] = $input;
+    }
+    $report = (new Inspector())->compare(...$inputs);
+    if (fwrite(STDOUT, $report->json()) === false) {
+        exit(3);
+    }
+    exit($report->exitCode());
+} catch (InvalidDocument $error) {
+    fwrite(STDERR, $error->pointer.' '.$error->getMessage()."\n");
+    exit(3);
+} catch (Throwable $error) {
+    fwrite(STDERR, "Comparison failed.\n");
+    exit(3);
+}

@@ -1,1 +1,13 @@
 /wiki/
+/vendor/
+/engine/vendor/
+.env
+.env.*
+!.env.example
+.phpunit.result.cache
+.phpunit.cache/
+node_modules/
+public/build/
+public/hot
+storage/logs/*.log
+bootstrap/cache/*.php
