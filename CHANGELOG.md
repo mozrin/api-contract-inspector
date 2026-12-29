@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Added a reviewer-facing proof walkthrough of the existing optional-priority regression, including the comparison, identical HTTP request and verified outcomes.
+- Documented how to reproduce the local CI gate and what remains before claiming real API adoption. No comparison or runtime behavior changed.
+
 ## 0.1.1
 
 - Fixed a false breaking verdict when an open object gains a property with only annotations. Empty schemas and annotation-only schemas now accept the same values as an unrestricted property.

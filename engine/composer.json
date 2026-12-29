@@ -2,7 +2,7 @@
     "name": "mozrin/contract-inspector",
     "description": "Deterministic OpenAPI contract comparisons and verified request examples",
     "type": "library",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "license": "proprietary",
     "require": {
         "php": "~8.5.12",
