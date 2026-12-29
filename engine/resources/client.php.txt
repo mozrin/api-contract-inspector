@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+// This test sends a POST request. Use a disposable test environment.
+$baseUrl = $argv[1] ?? getenv('BASE_URL');
+if (!$baseUrl || !filter_var($baseUrl, FILTER_VALIDATE_URL)
+    || !in_array(parse_url($baseUrl, PHP_URL_SCHEME), ['http', 'https'], true)) {
+    fwrite(STDERR, "Usage: php verify-priority.php BASE_URL\n");
+    exit(3);
+}
+
+$payload = __REQUEST__;
+$context = stream_context_create(['http' => [
+    'method' => 'POST',
+    'header' => "Content-Type: application/json\r\nAccept: application/json\r\nConnection: close",
+    'content' => $payload,
+    'ignore_errors' => true,
+    'follow_location' => 0,
+    'timeout' => 5,
+]]);
+$body = @file_get_contents(rtrim($baseUrl, '/').'/orders', false, $context, 0, 8192);
+$headers = http_get_last_response_headers();
+if ($body === false || !preg_match('~^HTTP/\S+ (\d{3})~', $headers[0] ?? '', $match)) {
+    fwrite(STDERR, "No HTTP response received.\n");
+    exit(3);
+}
+$status = (int) $match[1];
+echo "POST /orders $payload\nExpected 201, received $status\n";
+if ($status === 201) {
+    echo "PASS\n";
+    exit(0);
+}
+echo "FAIL: $body\n";
+exit(1);
