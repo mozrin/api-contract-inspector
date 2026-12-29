@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "847d51c7b2f1d731ed0b94fa0067b41f",
+    "content-hash": "99b527741c8b39f72beaa4a784418e69",
     "packages": [
         {
             "name": "brick/math",
@@ -2101,11 +2101,11 @@
         },
         {
             "name": "mozrin/contract-inspector",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "dist": {
                 "type": "path",
                 "url": "engine",
-                "reference": "039f2658e0a67b6fb0320897de385aec0c3ed0ef"
+                "reference": "145c25130d694ccebab1e803c660f4700dc1ed5e"
             },
             "require": {
                 "opis/json-schema": "^2.6",
